@@ -1380,3 +1380,245 @@
                     gamesWon: 0,
                     totalProfit: 0
                 }
+{
+                alert("الرجاء ملء جميع الحقول المطلوبة");
+                return;
+            localStorage.setItem('pokerUser', JSON.stringify(gameData.user));
+            showPage('home-page');
+        }
+        
+        // تسجيل الخروج
+        function logout() {
+            localStorage.removeItem('pokerUser');
+            gameData.user = null;
+            showPage('auth-page');
+        }
+        
+        // تبديل الشريط الجانبي
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            
+            sidebar.classList.toggle('open');
+            mainContent.classList.toggle('sidebar-open');
+        }
+        
+        // عرض صفحة معينة
+        function showPage(pageId) {
+            // إخفاء جميع الصفحات
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // إظهار الصفحة المطلوبة
+            document.getElementById(pageId).classList.add('active');
+            
+            // إذا كانت الصفحة الرئيسية، تحديث بيانات المستخدم
+            if (pageId === 'home-page' && gameData.user) {
+                document.getElementById('display-username').textContent = gameData.user.firstName + ' ' + gameData.user.lastName;
+            }
+        }
+        
+        // الانضمام إلى غرفة
+        function joinRoom(roomType) {
+            gameData.currentRoom = roomType;
+            const room = gameData.rooms[roomType];
+            
+            // إعداد الطاولة
+            const roomElement = document.getElementById(roomType + '-room');
+            roomElement.querySelector('.room-background').src = room.background;
+            roomElement.querySelector('.poker-table').style.backgroundImage = `url(${room.table})`;
+            
+            // إظهار الغرفة وإخفاء باقي الصفحات
+            document.querySelectorAll('.poker-room').forEach(room => {
+                room.style.display = 'none';
+            });
+            roomElement.style.display = 'block';
+            
+            // إظهار الدردشة
+            document.getElementById(roomType + '-chat').style.display = 'block';
+            
+            // بدء الجولة
+            startGame();
+        }
+        
+        // بدء لعبة جديدة
+        function startGame() {
+            gameData.gameState = "dealing";
+            gameData.pot = 0;
+            gameData.currentBet = gameData.rooms[gameData.currentRoom].minBet;
+            
+            // توزيع الأوراق
+            dealCards();
+        }
+        
+        // توزيع الأوراق
+        function dealCards() {
+            // خلط الأوراق
+            shuffleDeck();
+            
+            // توزيع الأوراق على اللاعبين
+            // هنا يمكنك إضافة التأثيرات البصرية لتوزيع الأوراق
+            
+            // بعد الانتهاء من التوزيع
+            setTimeout(() => {
+                gameData.gameState = "betting";
+                startBettingRound();
+            }, 1000);
+        }
+        
+        // بدء جولة الرهان
+        function startBettingRound() {
+            // هنا يمكنك تنفيذ منطق الرهان
+        }
+        
+        // إجراءات اللاعب
+        function fold() {
+            playSound('fold');
+            alert("لقد تخلت عن الجولة");
+        }
+        
+        function check() {
+            playSound('chip');
+            alert("لقد قمت بالتشيك");
+        }
+        
+        function call() {
+            playSound('chip');
+            alert(`لقد قمت بالكول بمبلغ ${gameData.currentBet}$`);
+        }
+        
+        function raise() {
+            const amount = parseInt(document.querySelector('.bet-amount').value);
+            if (amount > gameData.currentBet) {
+                playSound('chip');
+                alert(`لقد قمت بالرايز بمبلغ ${amount}$`);
+                gameData.currentBet = amount;
+            } else {
+                alert("يجب أن يكون المبلغ أكبر من الرهان الحالي");
+            }
+        }
+        
+        function allIn() {
+            playSound('chip');
+            alert("لقد قمت بالرهان بكل رصيدك!");
+        }
+        
+        // إدارة الدردشة
+        function toggleChat(chatId) {
+            const chat = document.getElementById(chatId);
+            const messages = chat.querySelector('.chat-messages');
+            
+            if (messages.style.display === 'none') {
+                messages.style.display = 'block';
+            } else {
+                messages.style.display = 'none';
+            }
+        }
+        
+        function sendChatMessage(chatId) {
+            const input = document.querySelector(`#${chatId} .chat-input input`);
+            const message = input.value.trim();
+            
+            if (message) {
+                const messagesContainer = document.querySelector(`#${chatId} .chat-messages`);
+                const newMessage = document.createElement('div');
+                newMessage.className = 'message';
+                newMessage.innerHTML = `
+                    <div class="message-sender">أنت:</div>
+                    <div class="message-text">${message}</div>
+                `;
+                
+                messagesContainer.appendChild(newMessage);
+                input.value = '';
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                playSound('message');
+            }
+        }
+        
+        // إدارة الدفع
+        function selectPaymentMethod(method) {
+            document.querySelectorAll('.payment-form').forEach(form => {
+                form.style.display = 'none';
+            });
+            
+            document.getElementById(method + '-form').style.display = 'block';
+        }
+        
+        function processDeposit() {
+            const amount = parseInt(document.getElementById('deposit-amount').value);
+            
+            if (amount >= 10) {
+                gameData.user.balance += amount;
+                localStorage.setItem('pokerUser', JSON.stringify(gameData.user));
+                
+                alert(`تم شحن ${amount}$ بنجاح إلى حسابك!`);
+                showPage('home-page');
+            } else {
+                alert("الحد الأدنى للشحن هو 10$");
+            }
+        }
+        
+        // إدارة السحب
+        function selectWithdrawalMethod(method) {
+            document.querySelectorAll('.payment-form').forEach(form => {
+                form.style.display = 'none';
+            });
+            
+            document.getElementById('withdraw-' + method + '-form').style.display = 'block';
+        }
+        
+        function processWithdrawal() {
+            const amount = parseInt(document.getElementById('withdraw-amount').value);
+            
+            if (amount >= 50 && amount <= gameData.user.balance) {
+                gameData.user.balance -= amount;
+                localStorage.setItem('pokerUser', JSON.stringify(gameData.user));
+                
+                alert(`تم تقديم طلب سحب بمبلغ ${amount}$ وسيتم معالجته خلال 24 ساعة!`);
+                showPage('home-page');
+            } else if (amount < 50) {
+                alert("الحد الأدنى للسحب هو 50$");
+            } else {
+                alert("رصيدك لا يكفي لهذا المبلغ");
+            }
+        }
+        
+        // إدارة الإعدادات
+        function saveSettings() {
+            const language = document.getElementById('settings-language').value;
+            const volume = document.getElementById('volume').value;
+            const animations = document.getElementById('animations').checked;
+            const chatNotifications = document.getElementById('chat-notifications').checked;
+            
+            gameData.user.language = language;
+            localStorage.setItem('pokerUser', JSON.stringify(gameData.user));
+            
+            alert("تم حفظ الإعدادات بنجاح!");
+        }
+        
+        // التحكم بالصوت
+        function toggleSound() {
+            const soundControl = document.querySelector('.sound-control');
+            if (gameData.soundEnabled) {
+                gameData.soundEnabled = false;
+                soundControl.innerHTML = '🔇';
+            } else {
+                gameData.soundEnabled = true;
+                soundControl.innerHTML = '🔊';
+            }
+        }
+        
+        function playSound(type) {
+            if (!gameData.soundEnabled) return;
+            
+            // في تطبيق حقيقي، ستقوم بتشغيل ملفات صوتية هنا
+            console.log(`Playing ${type} sound`);
+        }
+        
+        // بدء اللعبة عند تحميل الصفحة
+        window.onload = initGame;
+    </script>
+</body>
+</html>
